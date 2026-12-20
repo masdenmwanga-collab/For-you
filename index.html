@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A Love Note</title>
+<meta name="claude:search" content="An animated love note. A heart draws itself, Cupid fires an arrow into it, and a name you type is revealed in script lettering. Replayable. Like a digital valentine card.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital@0;1&display=swap">
+<style>
+:root{
+  --bg:#fff1f2; --ink:#5b1a2b; --heart:#e11d48; --heart-line:#9f1239; --soft:#fb7185; --gold:#b45309;
+  --field:#ffffff; --muted:#9f6b78;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#1c0a12; --ink:#ffe4ea; --heart:#fb4b72; --heart-line:#ff9db3; --soft:#f43f5e; --gold:#fbbf24; --field:#2b1019; --muted:#c58a99;}
+}
+:root[data-theme="dark"]{--bg:#1c0a12; --ink:#ffe4ea; --heart:#fb4b72; --heart-line:#ff9db3; --soft:#f43f5e; --gold:#fbbf24; --field:#2b1019; --muted:#c58a99;}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:'Lora',Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+#intro{text-align:center;padding:24px;max-width:340px}
+#intro h1{font-family:'Great Vibes',cursive;font-weight:400;font-size:3rem;margin:0 0 .5rem}
+#intro p{margin:0 0 1.2rem;color:var(--muted);font-style:italic}
+input{width:100%;font:inherit;font-size:1.1rem;padding:.8rem 1rem;border-radius:999px;border:2px solid var(--soft);background:var(--field);color:var(--ink);text-align:center;outline-offset:3px}
+button{font:inherit;font-size:1.05rem;margin-top:.9rem;padding:.8rem 2rem;border:0;border-radius:999px;background:var(--heart);color:#fff;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#stage{display:none;width:100%;max-width:440px;flex-direction:column;align-items:center}
+svg{width:100%;height:auto;max-height:68vh;overflow:visible}
+#heartPath{fill:var(--heart);fill-opacity:0;stroke:var(--heart-line);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.cupid{opacity:0}
+.cupid .skin{fill:#fcd5b5;stroke:var(--ink);stroke-width:2}
+.cupid .wing{fill:var(--field);stroke:var(--ink);stroke-width:2}
+.bow{fill:none;stroke:var(--gold);stroke-width:4;stroke-linecap:round}
+.string{stroke:var(--ink);stroke-width:1.2}
+.shaft{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.tip{fill:var(--heart-line)}
+.fletch{fill:none;stroke:var(--soft);stroke-width:3;stroke-linecap:round}
+#arrow{opacity:0}
+.spark{fill:var(--gold);opacity:0}
+#name{font-family:'Great Vibes',cursive;font-size:clamp(3rem,16vw,4.6rem);line-height:1.1;text-align:center;min-height:1.2em;margin-top:-.4rem;padding:0 12px;word-break:break-word}
+#name span{display:inline-block;opacity:0;transform:translateY(10px)}
+#line{font-style:italic;color:var(--muted);opacity:0;margin:.2rem 0 0;text-align:center}
+#again{opacity:0;background:transparent;color:var(--ink);border:2px solid var(--soft);margin-top:1rem;padding:.5rem 1.4rem;font-size:.95rem}
+.float{position:fixed;bottom:-30px;pointer-events:none;color:var(--soft);animation:rise linear forwards}
+@keyframes rise{to{transform:translateY(-110vh) rotate(25deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){.float{display:none}}
+details{margin-top:1rem;text-align:left;color:var(--muted);font-size:.9rem}
+summary{cursor:pointer;text-align:center}
+textarea{width:100%;min-height:130px;margin-top:.5rem;font:inherit;font-size:.9rem;padding:.6rem .8rem;border-radius:14px;border:2px solid var(--soft);background:var(--field);color:var(--ink)}
+#quiz{display:none;text-align:center;padding:24px;max-width:380px;width:100%}
+#q{font-family:'Great Vibes',cursive;font-size:clamp(2.4rem,11vw,3.2rem);line-height:1.15;margin:0 0 1.6rem}
+#btns{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;min-height:56px}
+.ans{margin:0;min-width:104px;padding:.8rem 1.6rem;font-size:1.15rem;touch-action:manipulation;user-select:none}
+.ans.runner{position:fixed;z-index:5;transition:left .35s cubic-bezier(.3,1.4,.5,1),top .35s cubic-bezier(.3,1.4,.5,1)}
+#bubble{min-height:1.6em;margin:1.2rem 0 0;color:var(--muted);font-style:italic}
+#dots{margin-top:1rem;color:var(--soft);letter-spacing:.4em}
+</style>
+</head>
+<body>
+<div id="intro">
+  <h1>A love note</h1>
+  <p>Type their name, then start the questions.</p>
+  <input id="who" placeholder="Their name" maxlength="24" autocomplete="off" aria-label="Their name">
+  <button id="go">Start</button>
+  <details>
+    <summary>Edit the questions</summary>
+    <p style="margin:.5rem 0 0">One per line: question | yes or no (the only answer she can pick). Optional third part renames the buttons: left label / right label.</p>
+    <textarea id="qs" aria-label="Questions">Do you like me? | yes
+Have you ever smiled at your phone because of me? | yes
+Do you think I’m annoying? | no
+Would you ever leave me on read? | no
+Do you think I’m cute? | yes
+Would you hold my hand if I asked? | yes
+If I took you out, would you order or let me pick for you? | yes | Let you pick / I’ll order myself
+If I wanted to feed you during the date, would you let me? | yes
+Would you share your dessert with me? | yes
+Is there anyone you like more than me? | no
+Would you rather stay home than see me? | no
+Would you let me walk you home? | yes
+Would you laugh at my bad jokes? | yes
+Would you steal my hoodie if you were cold? | yes
+Do you think we’d have fun together? | yes
+Would you rather have a boring Friday night than a date with me? | no
+Would you text me goodnight? | yes
+On our date, would you start with dessert or dinner? | yes | Dessert first / Dinner first
+Would you let me pay for the date? | yes
+Would you save me the last bite of your food? | yes
+Would you be sad if I asked someone else out? | yes
+Could you say no to me after all these questions? | no
+Would you give me a chance? | yes
+Would you say no if I asked you out? | no
+Would you go on a date with me this weekend? | yes
+Would you go out with me? | yes</textarea>
+  </details>
+</div>
+
+<div id="quiz">
+  <p id="q"></p>
+  <div id="btns"><button class="ans" id="yes">Yes</button><button class="ans" id="no">No</button></div>
+  <p id="bubble" aria-live="polite"></p>
+  <div id="dots" aria-hidden="true"></div>
+</div>
+
+<div id="stage">
+  <svg viewBox="0 0 400 470" aria-label="A heart pierced by Cupid’s arrow">
+    <path id="heartPath" pathLength="1" d="M200,330 C70,235 80,100 200,150 C320,100 330,235 200,330 Z"/>
+    <g id="burst"></g>
+    <g class="cupid" id="cupid" transform="translate(60 410)">
+      <ellipse class="wing" cx="-16" cy="-26" rx="18" ry="8" transform="rotate(-35 -16 -26)"/>
+      <ellipse class="wing" cx="14" cy="-26" rx="18" ry="8" transform="rotate(35 14 -26)"/>
+      <ellipse class="skin" cx="0" cy="-8" rx="11" ry="17"/>
+      <circle class="skin" cx="0" cy="-36" r="13"/>
+      <path d="M-10 -42 Q0 -56 10 -42" fill="none" stroke="var(--gold)" stroke-width="3" stroke-linecap="round"/>
+      <line x1="6" y1="-14" x2="38" y2="-28" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+      <path class="bow" d="M38,-58 Q70,-28 38,2"/>
+      <line class="string" x1="38" y1="-58" x2="38" y2="2"/>
+    </g>
+    <g id="arrow" style="transform:translate(98px,382px)">
+      <g transform="rotate(-58.6)">
+        <line class="shaft" x1="0" y1="0" x2="70" y2="0"/>
+        <path class="tip" d="M70,-7 L88,0 L70,7 Z"/>
+        <path class="fletch" d="M0,0 L-8,-7 M7,0 L-1,-7 M0,0 L-8,7 M7,0 L-1,7"/>
+      </g>
+    </g>
+  </svg>
+  <div id="name" aria-live="polite"></div>
+  <p id="line">has my heart.</p>
+  <button id="again">Play again</button>
+</div>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function(id){return document.getElementById(id)};
+  var heart=$('heartPath'), cupid=$('cupid'), arrow=$('arrow'), nameEl=$('name'), line=$('line'), again=$('again'), burst=$('burst');
+  var wait = function(ms){return new Promise(function(r){setTimeout(r, reduce?Math.min(ms,50):ms)})};
+  var anim = function(el, frames, opts){return el.animate(frames, Object.assign({fill:'forwards'}, opts)).finished};
+
+  function reset(){
+    heart.style.fillOpacity=0; heart.style.strokeDasharray=1; heart.style.strokeDashoffset=1;
+    cupid.style.opacity=0; arrow.style.opacity=0; arrow.style.transform='translate(98px,382px)';
+    nameEl.innerHTML=''; line.style.opacity=0; again.style.opacity=0; burst.innerHTML='';
+    [heart,cupid,arrow,line,again,burst].forEach(function(e){e.getAnimations().forEach(function(a){a.cancel()})});
+  }
+
+  function sparks(){
+    var cx=200, cy=225, i, c, a;
+    for(i=0;i<14;i++){
+      c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      c.setAttribute('class','spark'); c.setAttribute('r', 3+Math.random()*3); c.setAttribute('cx',cx); c.setAttribute('cy',cy);
+      burst.appendChild(c); a=(Math.PI*2/14)*i;
+      c.animate([{opacity:1,transform:'translate(0,0)'},{opacity:0,transform:'translate('+Math.cos(a)*90+'px,'+Math.sin(a)*90+'px)'}],{duration:900,fill:'forwards'});
+    }
+  }
+
+  function floaters(){
+    if(reduce) return;
+    for(var i=0;i<18;i++){
+      var h=document.createElement('div'); h.className='float'; h.textContent='\u2665';
+      h.style.left=(Math.random()*96)+'vw'; h.style.fontSize=(14+Math.random()*22)+'px';
+      h.style.animationDuration=(4+Math.random()*4)+'s'; h.style.animationDelay=(Math.random()*2.5)+'s';
+      document.body.appendChild(h); setTimeout(function(el){el.remove()}.bind(null,h),9000);
+    }
+  }
+
+  async function play(who){
+    reset();
+    // 1. heart draws itself
+    await anim(heart,[{strokeDashoffset:1},{strokeDashoffset:0}],{duration:reduce?1:2600,easing:'ease-in-out'});
+    await anim(heart,[{fillOpacity:0},{fillOpacity:.9}],{duration:700});
+    // 2. cupid appears
+    await anim(cupid,[{opacity:0,transform:'translateX(-30px)'},{opacity:1,transform:'translateX(0)'}],{duration:800,easing:'ease-out'});
+    await wait(400);
+    // 3. draw back, release
+    arrow.style.opacity=1;
+    await anim(arrow,[{transform:'translate(98px,382px)'},{transform:'translate(92.8px,390.5px)'}],{duration:600,easing:'ease-in-out'});
+    await anim(arrow,[{transform:'translate(92.8px,390.5px)'},{transform:'translate(155.5px,287.8px)'}],{duration:450,easing:'cubic-bezier(.3,0,.9,.6)'});
+    // 4. impact
+    sparks();
+    anim(heart,[{transform:'scale(1)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:500});
+    heart.style.transformOrigin='200px 225px'; heart.style.transformBox='view-box';
+    await wait(700);
+    // 5. name reveal
+    var chars=Array.from(who);
+    chars.forEach(function(ch){var s=document.createElement('span'); s.textContent=ch===' '?'\u00a0':ch; nameEl.appendChild(s)});
+    var spans=nameEl.querySelectorAll('span');
+    for(var i=0;i<spans.length;i++){
+      anim(spans[i],[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:500});
+      await wait(160);
+    }
+    await wait(300);
+    await anim(line,[{opacity:0},{opacity:1}],{duration:800});
+    floaters();
+    anim(again,[{opacity:0},{opacity:1}],{duration:600});
+  }
+
+  var current='', questions=[], qi=0, attempts=0, wrongBtn=null, rightBtn=null, placeholder=null;
+  var yes=$('yes'), no=$('no'), bubble=$('bubble'), qEl=$('q'), dots=$('dots');
+  var taunts=['Nice try \uD83D\uDE0F','Too slow!','Catch me if you can','Wrong button, babe','Nope, not that one','Hehe, you can\u2019t'];
+
+  function parse(){
+    var out=[];
+    ($('qs').value||'').split('\n').forEach(function(l){
+      var p=l.split('|'), t=(p[0]||'').trim();
+      var lb=(p[2]||'').split('/').map(function(s){return s.trim()});
+      if(t) out.push({t:t, a:/^\s*n/i.test(p[1]||'')?'no':'yes', l:(lb.length===2&&lb[0]&&lb[1])?lb:null});
+    });
+    return out.length?out:[{t:'Do you love me?',a:'yes'}];
+  }
+
+  function showQ(){
+    var q=questions[qi]; attempts=0; bubble.textContent=''; qEl.textContent=q.t;
+    yes.textContent=q.l?q.l[0]:'Yes'; no.textContent=q.l?q.l[1]:'No';
+    rightBtn=q.a==='yes'?yes:no; wrongBtn=q.a==='yes'?no:yes;
+    [yes,no].forEach(function(b){b.classList.remove('runner'); b.style.left=''; b.style.top='';});
+    if(placeholder){placeholder.remove(); placeholder=null}
+    dots.textContent=questions.map(function(_,i){return i<qi?'\u2665':'\u2661'}).join('');
+  }
+
+  function hit(x,y,w,h,r,pad){
+    return x<r.right+pad && x+w>r.left-pad && y<r.bottom+pad && y+h>r.top-pad;
+  }
+
+  function flee(){
+    if(!wrongBtn) return;
+    attempts++;
+    var r=wrongBtn.getBoundingClientRect(), w=r.width, h=r.height, x, y;
+    if(!wrongBtn.classList.contains('runner')){
+      placeholder=document.createElement('div');
+      placeholder.style.width=w+'px'; placeholder.style.height=h+'px';
+      wrongBtn.parentNode.insertBefore(placeholder, wrongBtn);
+      wrongBtn.style.left=r.left+'px'; wrongBtn.style.top=r.top+'px';
+      wrongBtn.classList.add('runner');
+      void wrongBtn.offsetWidth;
+    }
+    bubble.textContent=taunts[Math.floor(Math.random()*taunts.length)];
+    if(attempts===1){
+      x=r.left; y=Math.max(8, r.top-70);
+    } else {
+      var rb=rightBtn.getBoundingClientRect(), qr=qEl.getBoundingClientRect(), br=bubble.getBoundingClientRect();
+      var W=window.innerWidth, H=window.innerHeight, tries=0;
+      do{
+        x=8+Math.random()*(W-w-16); y=8+Math.random()*(H-h-16); tries++;
+      } while(tries<40 && (Math.hypot(x-r.left,y-r.top)<130 || hit(x,y,w,h,rb,14) || hit(x,y,w,h,qr,6) || hit(x,y,w,h,br,6)));
+    }
+    wrongBtn.style.left=x+'px'; wrongBtn.style.top=y+'px';
+  }
+
+  [yes,no].forEach(function(b){
+    b.addEventListener('pointerdown',function(e){ if(b===wrongBtn){e.preventDefault(); flee();} });
+    b.addEventListener('pointerenter',function(e){ if(b===wrongBtn && e.pointerType==='mouse' && attempts>=1) flee(); });
+    b.addEventListener('click',function(e){
+      if(b===wrongBtn){ e.preventDefault(); if(e.detail===0) flee(); return; }
+      next();
+    });
+  });
+
+  function next(){
+    qi++;
+    if(qi>=questions.length){
+      $('quiz').style.display='none'; $('stage').style.display='flex'; play(current);
+    } else showQ();
+  }
+
+  function start(){
+    current=($('who').value||'').trim();
+    if(!current){$('who').focus();return}
+    questions=parse(); qi=0;
+    $('intro').style.display='none'; $('quiz').style.display='block';
+    showQ();
+  }
+  $('go').addEventListener('click',start);
+  $('who').addEventListener('keydown',function(e){if(e.key==='Enter')start()});
+  again.addEventListener('click',function(){play(current)});
+})();
+</script>
+</body>
+</html>
