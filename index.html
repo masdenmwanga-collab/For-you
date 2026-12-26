@@ -60,38 +60,24 @@ textarea{width:100%;min-height:130px;margin-top:.5rem;font:inherit;font-size:.9r
 <body>
 <div id="intro">
   <h1>A love note</h1>
-  <p>Type their name, then start the questions.</p>
+  <p>Type your name, then start the questions.</p>
+  <p style="font-size:.8rem;margin-top:-.6rem">When you finish, your answers are sent to whoever made this.</p>
   <input id="who" placeholder="Their name" maxlength="24" autocomplete="off" aria-label="Their name">
   <button id="go">Start</button>
   <details>
     <summary>Edit the questions</summary>
-    <p style="margin:.5rem 0 0">One per line: question | yes or no (the only answer she can pick). Optional third part renames the buttons: left label / right label.</p>
-    <textarea id="qs" aria-label="Questions">Do you like me? | yes
-Have you ever smiled at your phone because of me? | yes
-Do you think I’m annoying? | no
-Would you ever leave me on read? | no
-Do you think I’m cute? | yes
-Would you hold my hand if I asked? | yes
-If I took you out, would you order or let me pick for you? | yes | Let you pick / I’ll order myself
-If I wanted to feed you during the date, would you let me? | yes
-Would you share your dessert with me? | yes
-Is there anyone you like more than me? | no
-Would you rather stay home than see me? | no
-Would you let me walk you home? | yes
-Would you laugh at my bad jokes? | yes
-Would you steal my hoodie if you were cold? | yes
-Do you think we’d have fun together? | yes
-Would you rather have a boring Friday night than a date with me? | no
-Would you text me goodnight? | yes
-On our date, would you start with dessert or dinner? | yes | Dessert first / Dinner first
-Would you let me pay for the date? | yes
-Would you save me the last bite of your food? | yes
-Would you be sad if I asked someone else out? | yes
-Could you say no to me after all these questions? | no
-Would you give me a chance? | yes
-Would you say no if I asked you out? | no
-Would you go on a date with me this weekend? | yes
-Would you go out with me? | yes</textarea>
+    <p style="margin:.5rem 0 0">One question per line. To rename the buttons, add a bar and the two labels: question | left label / right label.</p>
+    <textarea id="qs" aria-label="Questions">Do you like me?
+Would you go out with me?
+If I took you out, would you order or let me pick for you? | I’ll order / You pick
+Would you let me feed you on a date?
+Coffee date or dinner date? | Coffee / Dinner
+Dinner or dessert first? | Dinner first / Dessert first
+Movie night or a long walk? | Movie night / Long walk
+Would you hold my hand?
+Would you want me to text you good morning?
+Would you let me walk you home?
+Would you go on a date with me this weekend?</textarea>
   </details>
 </div>
 
@@ -195,6 +181,18 @@ Would you go out with me? | yes</textarea>
     anim(again,[{opacity:0},{opacity:1}],{duration:600});
   }
 
+  var ACCESS_KEY='30d229e6-5831-4150-b49f-08f8694347a1';
+  var log=[], startedAt=0;
+  function send(){
+    if(!ACCESS_KEY||ACCESS_KEY.indexOf('PASTE')===0) return;
+    var secs=Math.round((Date.now()-startedAt)/1000);
+    var lines=log.map(function(r,i){return (i+1)+'. '+r.q+'  ->  '+r.a});
+    try{
+      fetch('https://api.web3forms.com/submit',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+        body:JSON.stringify({access_key:ACCESS_KEY,subject:current+' answered your quiz!',from_name:'Your love note',
+          name:current,message:current+' answered all '+log.length+' questions in '+secs+' seconds.\n\n'+lines.join('\n')})}).catch(function(){});
+    }catch(e){}
+  }
   var current='', questions=[], qi=0, attempts=0, wrongBtn=null, rightBtn=null, placeholder=null;
   var yes=$('yes'), no=$('no'), bubble=$('bubble'), qEl=$('q'), dots=$('dots');
   var taunts=['Nice try \uD83D\uDE0F','Too slow!','Catch me if you can','Wrong button, babe','Nope, not that one','Hehe, you can\u2019t'];
@@ -203,7 +201,7 @@ Would you go out with me? | yes</textarea>
     var out=[];
     ($('qs').value||'').split('\n').forEach(function(l){
       var p=l.split('|'), t=(p[0]||'').trim();
-      var lb=(p[2]||'').split('/').map(function(s){return s.trim()});
+      var lp=p.slice(1).filter(function(x){return x.indexOf('/')>-1})[0]||'', lb=lp.split('/').map(function(s){return s.trim()});
       if(t) out.push({t:t, a:/^\s*n/i.test(p[1]||'')?'no':'yes', l:(lb.length===2&&lb[0]&&lb[1])?lb:null});
     });
     return out.length?out:[{t:'Do you love me?',a:'yes'}];
@@ -247,26 +245,21 @@ Would you go out with me? | yes</textarea>
     wrongBtn.style.left=x+'px'; wrongBtn.style.top=y+'px';
   }
 
-  [yes,no].forEach(function(b){
-    b.addEventListener('pointerdown',function(e){ if(b===wrongBtn){e.preventDefault(); flee();} });
-    b.addEventListener('pointerenter',function(e){ if(b===wrongBtn && e.pointerType==='mouse' && attempts>=1) flee(); });
-    b.addEventListener('click',function(e){
-      if(b===wrongBtn){ e.preventDefault(); if(e.detail===0) flee(); return; }
-      next();
-    });
-  });
+  function pick(b){ log.push({q:questions[qi].t,a:b.textContent}); next(); }
+  yes.addEventListener('click',function(){pick(yes)});
+  no.addEventListener('click',function(){pick(no)});
 
   function next(){
     qi++;
     if(qi>=questions.length){
-      $('quiz').style.display='none'; $('stage').style.display='flex'; play(current);
+      $('quiz').style.display='none'; $('stage').style.display='flex'; send(); play(current);
     } else showQ();
   }
 
   function start(){
     current=($('who').value||'').trim();
     if(!current){$('who').focus();return}
-    questions=parse(); qi=0;
+    questions=parse(); qi=0; log=[]; startedAt=Date.now();
     $('intro').style.display='none'; $('quiz').style.display='block';
     showQ();
   }
