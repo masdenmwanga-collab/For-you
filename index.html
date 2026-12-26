@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- v2: buttons stay still, answers are emailed -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -52,7 +53,6 @@ textarea{width:100%;min-height:130px;margin-top:.5rem;font:inherit;font-size:.9r
 #q{font-family:'Great Vibes',cursive;font-size:clamp(2.4rem,11vw,3.2rem);line-height:1.15;margin:0 0 1.6rem}
 #btns{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;min-height:56px}
 .ans{margin:0;min-width:104px;padding:.8rem 1.6rem;font-size:1.15rem;touch-action:manipulation;user-select:none}
-.ans.runner{position:fixed;z-index:5;transition:left .35s cubic-bezier(.3,1.4,.5,1),top .35s cubic-bezier(.3,1.4,.5,1)}
 #bubble{min-height:1.6em;margin:1.2rem 0 0;color:var(--muted);font-style:italic}
 #dots{margin-top:1rem;color:var(--soft);letter-spacing:.4em}
 </style>
@@ -214,35 +214,6 @@ Would you go on a date with me this weekend?</textarea>
     [yes,no].forEach(function(b){b.classList.remove('runner'); b.style.left=''; b.style.top='';});
     if(placeholder){placeholder.remove(); placeholder=null}
     dots.textContent=questions.map(function(_,i){return i<qi?'\u2665':'\u2661'}).join('');
-  }
-
-  function hit(x,y,w,h,r,pad){
-    return x<r.right+pad && x+w>r.left-pad && y<r.bottom+pad && y+h>r.top-pad;
-  }
-
-  function flee(){
-    if(!wrongBtn) return;
-    attempts++;
-    var r=wrongBtn.getBoundingClientRect(), w=r.width, h=r.height, x, y;
-    if(!wrongBtn.classList.contains('runner')){
-      placeholder=document.createElement('div');
-      placeholder.style.width=w+'px'; placeholder.style.height=h+'px';
-      wrongBtn.parentNode.insertBefore(placeholder, wrongBtn);
-      wrongBtn.style.left=r.left+'px'; wrongBtn.style.top=r.top+'px';
-      wrongBtn.classList.add('runner');
-      void wrongBtn.offsetWidth;
-    }
-    bubble.textContent=taunts[Math.floor(Math.random()*taunts.length)];
-    if(attempts===1){
-      x=r.left; y=Math.max(8, r.top-70);
-    } else {
-      var rb=rightBtn.getBoundingClientRect(), qr=qEl.getBoundingClientRect(), br=bubble.getBoundingClientRect();
-      var W=window.innerWidth, H=window.innerHeight, tries=0;
-      do{
-        x=8+Math.random()*(W-w-16); y=8+Math.random()*(H-h-16); tries++;
-      } while(tries<40 && (Math.hypot(x-r.left,y-r.top)<130 || hit(x,y,w,h,rb,14) || hit(x,y,w,h,qr,6) || hit(x,y,w,h,br,6)));
-    }
-    wrongBtn.style.left=x+'px'; wrongBtn.style.top=y+'px';
   }
 
   function pick(b){ log.push({q:questions[qi].t,a:b.textContent}); next(); }
